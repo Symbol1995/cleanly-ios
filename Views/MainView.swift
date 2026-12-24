@@ -1,6 +1,7 @@
 import SwiftUI
 import UIKit
 import Photos
+import PhotosUI
 import StoreKit
 
 @MainActor

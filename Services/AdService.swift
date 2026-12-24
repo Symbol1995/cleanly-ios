@@ -49,7 +49,7 @@ final class GoogleAdService: NSObject, ObservableObject, AdService, FullScreenCo
             privacyOptionsRequired = ConsentInformation.shared.privacyOptionsRequirementStatus == .required
             guard ConsentInformation.shared.canRequestAds, !blockedForPro else { return }
             if !started {
-                MobileAds.shared.start()
+                await MobileAds.shared.start()
                 started = true
             }
             guard !blockedForPro else { return }
