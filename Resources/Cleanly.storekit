@@ -1,0 +1,109 @@
+{
+  "identifier": "20261223",
+  "nonRenewingSubscriptions": [],
+  "products": [],
+  "settings": {
+    "_applicationInternalID": "",
+    "_developerTeamID": "",
+    "_failTransactionsEnabled": false,
+    "_locale": "en_US",
+    "_storefront": "USA",
+    "_storeKitErrors": []
+  },
+  "subscriptionGroups": [
+    {
+      "id": "cleanly-pro-group",
+      "localizations": [
+        {
+          "locale": "en_US",
+          "name": "Cleanly Pro",
+          "description": "Unlimited cleaning"
+        },
+        {
+          "locale": "de_DE",
+          "name": "Cleanly Pro",
+          "description": "Unbegrenzte Bereinigung"
+        },
+        {
+          "locale": "ar",
+          "name": "Cleanly Pro",
+          "description": "تنظيف غير محدود"
+        }
+      ],
+      "name": "Cleanly Pro",
+      "subscriptions": [
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "29.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "cleanly_pro_yearly-test",
+          "introductoryOffer": {
+            "internalID": "cleanly-trial",
+            "paymentMode": "free",
+            "subscriptionPeriod": "P1W",
+            "numberOfPeriods": 1
+          },
+          "localizations": [
+            {
+              "displayName": "Cleanly Pro Yearly",
+              "description": "Unlimited photo cleaning without ads",
+              "locale": "en_US"
+            },
+            {
+              "displayName": "Cleanly Pro",
+              "description": "Unbegrenzte Bereinigung ohne Werbung",
+              "locale": "de_DE"
+            },
+            {
+              "displayName": "Cleanly Pro",
+              "description": "تنظيف غير محدود دون إعلانات",
+              "locale": "ar"
+            }
+          ],
+          "productID": "cleanly_pro_yearly",
+          "recurringSubscriptionPeriod": "P1Y",
+          "referenceName": "Cleanly Pro Yearly",
+          "subscriptionGroupID": "cleanly-pro-group",
+          "type": "RecurringSubscription"
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "4.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "cleanly_pro_monthly-test",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "displayName": "Cleanly Pro Monthly",
+              "description": "Unlimited photo cleaning without ads",
+              "locale": "en_US"
+            },
+            {
+              "displayName": "Cleanly Pro",
+              "description": "Unbegrenzte Bereinigung ohne Werbung",
+              "locale": "de_DE"
+            },
+            {
+              "displayName": "Cleanly Pro",
+              "description": "تنظيف غير محدود دون إعلانات",
+              "locale": "ar"
+            }
+          ],
+          "productID": "cleanly_pro_monthly",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "Cleanly Pro Monthly",
+          "subscriptionGroupID": "cleanly-pro-group",
+          "type": "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version": {
+    "major": 3,
+    "minor": 0
+  }
+}

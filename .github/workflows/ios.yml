@@ -1,0 +1,204 @@
+name: iOS
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      upload_to_testflight:
+        description: "Upload the signed IPA to App Store Connect / TestFlight"
+        type: boolean
+        default: true
+
+concurrency:
+  group: ios-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+env:
+  BUNDLE_ID: app.cleanly.cleaner
+  PROFILE_NAME: Cleanly App Store
+
+jobs:
+  build-unsigned:
+    name: Validate, test, unsigned release check
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Check resources and privacy manifest
+        run: python3 Scripts/validate.py
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Resolve Swift packages
+        run: xcodebuild -resolvePackageDependencies -project Cleanly.xcodeproj -scheme Cleanly
+
+      - name: Build and test on available iPhone simulator
+        run: |
+          set -euo pipefail
+          DEVICE=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(v["udid"] for k,vs in reversed(list(d.items())) if "iOS" in k for v in vs if v["name"].startswith("iPhone")))')
+          xcodebuild test -project Cleanly.xcodeproj -scheme Cleanly -destination "id=$DEVICE" -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO
+
+      - name: Unsigned Release build (generic iOS)
+        run: |
+          set -euo pipefail
+          xcodebuild build -project Cleanly.xcodeproj -scheme Cleanly -configuration Release -destination 'generic/platform=iOS' -derivedDataPath DerivedDataRelease CODE_SIGNING_ALLOWED=NO
+
+      - name: Check privacy manifest inside built app
+        run: |
+          set -euo pipefail
+          APP=$(find DerivedDataRelease -type d -name Cleanly.app | head -1)
+          test -n "$APP"
+          test -f "$APP/PrivacyInfo.xcprivacy"
+          python3 -c 'import plistlib,sys; p=plistlib.loads(open(sys.argv[1],"rb").read()); assert p["NSPrivacyTracking"] is False; assert "NSPrivacyTrackingDomains" not in p; print("Built PrivacyInfo.xcprivacy OK")' "$APP/PrivacyInfo.xcprivacy"
+
+  release-testflight:
+    name: Signed IPA -> App Store Connect
+    needs: build-unsigned
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check required secrets
+        env:
+          S1: ${{ secrets.IOS_DIST_CERT_P12_BASE64 }}
+          S2: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
+          S3: ${{ secrets.IOS_PROVISION_PROFILE_BASE64 }}
+          S4: ${{ secrets.IOS_TEAM_ID }}
+          S5: ${{ secrets.KEYCHAIN_PASSWORD }}
+          S6: ${{ secrets.ASC_KEY_ID }}
+          S7: ${{ secrets.ASC_ISSUER_ID }}
+          S8: ${{ secrets.ASC_API_KEY_P8_BASE64 }}
+          S9: ${{ secrets.ADMOB_IOS_APP_ID }}
+          S10: ${{ secrets.ADMOB_BANNER_UNIT_ID }}
+          S11: ${{ secrets.ADMOB_INTERSTITIAL_UNIT_ID }}
+        run: |
+          missing=0
+          for v in S1 S2 S3 S4 S5 S9 S10 S11; do
+            if [ -z "${!v}" ]; then echo "::error::A required signing/AdMob secret ($v) is not set"; missing=1; fi
+          done
+          if [ "${{ inputs.upload_to_testflight }}" = "true" ]; then
+            for v in S6 S7 S8; do
+              if [ -z "${!v}" ]; then echo "::error::A required App Store Connect secret ($v) is not set"; missing=1; fi
+            done
+          fi
+          exit $missing
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Install certificate and provisioning profile
+        env:
+          P12_BASE64: ${{ secrets.IOS_DIST_CERT_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
+          PROFILE_BASE64: ${{ secrets.IOS_PROVISION_PROFILE_BASE64 }}
+          KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+        run: |
+          set -euo pipefail
+          CERT=$RUNNER_TEMP/dist.p12
+          PROFILE=$RUNNER_TEMP/app.mobileprovision
+          KEYCHAIN=$RUNNER_TEMP/build.keychain-db
+          echo -n "$P12_BASE64" | base64 --decode -o "$CERT"
+          echo -n "$PROFILE_BASE64" | base64 --decode -o "$PROFILE"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security import "$CERT" -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN"
+          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security list-keychain -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          security find-identity -v -p codesigning "$KEYCHAIN"
+          security cms -D -i "$PROFILE" > $RUNNER_TEMP/profile.plist
+          UUID=$(/usr/libexec/PlistBuddy -c "Print UUID" $RUNNER_TEMP/profile.plist)
+          NAME=$(/usr/libexec/PlistBuddy -c "Print Name" $RUNNER_TEMP/profile.plist)
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          cp "$PROFILE" ~/Library/MobileDevice/Provisioning\ Profiles/$UUID.mobileprovision
+          mkdir -p ~/Library/Developer/Xcode/UserData/Provisioning\ Profiles
+          cp "$PROFILE" ~/Library/Developer/Xcode/UserData/Provisioning\ Profiles/$UUID.mobileprovision
+          echo "PROFILE_NAME=$NAME" >> $GITHUB_ENV
+
+      - name: Generate Xcode project and configure manual signing
+        env:
+          TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          xcodegen generate
+          P=Cleanly.xcodeproj/project.pbxproj
+          BID_RE=$(printf '%s' "$BUNDLE_ID" | sed 's/\./\\./g')
+          perl -0pi -e 's/(PRODUCT_BUNDLE_IDENTIFIER = '"$BID_RE"';)/$1\n\t\t\t\tCODE_SIGN_STYLE = Manual;\n\t\t\t\tDEVELOPMENT_TEAM = '"$TEAM_ID"';\n\t\t\t\tCODE_SIGN_IDENTITY = "Apple Distribution";\n\t\t\t\t"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Distribution";\n\t\t\t\tPROVISIONING_PROFILE_SPECIFIER = "'"$PROFILE_NAME"'";/g' "$P"
+          grep -c "PROVISIONING_PROFILE_SPECIFIER" "$P"
+
+      - name: Write ExportOptions.plist
+        env:
+          TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+        run: |
+          cat > $RUNNER_TEMP/ExportOptions.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>Apple Distribution</string>
+            <key>provisioningProfiles</key><dict>
+              <key>$BUNDLE_ID</key><string>$PROFILE_NAME</string>
+            </dict>
+            <key>uploadSymbols</key><true/>
+          </dict></plist>
+          PLIST
+
+      - name: Archive and export signed IPA
+        env:
+          ADMOB_IOS_APP_ID: ${{ secrets.ADMOB_IOS_APP_ID }}
+          ADMOB_BANNER_UNIT_ID: ${{ secrets.ADMOB_BANNER_UNIT_ID }}
+          ADMOB_INTERSTITIAL_UNIT_ID: ${{ secrets.ADMOB_INTERSTITIAL_UNIT_ID }}
+        run: |
+          set -euo pipefail
+          xcodebuild archive \
+            -project Cleanly.xcodeproj \
+            -scheme Cleanly \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Cleanly.xcarchive" \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            CLEANLY_ADS_ENABLED=YES \
+            CLEANLY_AD_APP_ID="$ADMOB_IOS_APP_ID" \
+            CLEANLY_BANNER_ID="$ADMOB_BANNER_UNIT_ID" \
+            CLEANLY_INTERSTITIAL_ID="$ADMOB_INTERSTITIAL_UNIT_ID"
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/Cleanly.xcarchive" \
+            -exportPath build/ipa \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist"
+          ls -la build/ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Cleanly-signed-ipa
+          path: build/ipa/*.ipa
+          retention-days: 30
+
+      - name: Upload to App Store Connect (TestFlight)
+        if: inputs.upload_to_testflight
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_API_KEY_P8_BASE64: ${{ secrets.ASC_API_KEY_P8_BASE64 }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.appstoreconnect/private_keys
+          echo -n "$ASC_API_KEY_P8_BASE64" | base64 --decode -o ~/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8
+          xcrun altool --upload-app --type ios \
+            --file "$(ls build/ipa/*.ipa | head -1)" \
+            --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+
+      - name: Clean up keychain and keys
+        if: always()
+        run: |
+          security delete-keychain $RUNNER_TEMP/build.keychain-db || true
+          rm -rf ~/.appstoreconnect/private_keys $RUNNER_TEMP/dist.p12 $RUNNER_TEMP/app.mobileprovision $RUNNER_TEMP/profile.plist $RUNNER_TEMP/ExportOptions.plist || true

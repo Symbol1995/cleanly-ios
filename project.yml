@@ -1,0 +1,83 @@
+name: Cleanly
+options:
+  bundleIdPrefix: app.cleanly
+  deploymentTarget:
+    iOS: "17.0"
+  developmentLanguage: en
+  useBaseInternationalization: false
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    SWIFT_STRICT_CONCURRENCY: minimal
+    IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    CLANG_ENABLE_MODULES: YES
+    SWIFT_EMIT_LOC_STRINGS: YES
+packages:
+  GoogleMobileAds:
+    url: https://github.com/googleads/swift-package-manager-google-mobile-ads.git
+    exactVersion: 13.11.0
+targets:
+  Cleanly:
+    type: application
+    platform: iOS
+    sources:
+      - App
+      - Models
+      - Services
+      - Views
+      - path: Resources
+        excludes:
+          - Info.plist
+          - Cleanly.storekit
+      - path: Resources/Cleanly.storekit
+        buildPhase: none
+    configFiles:
+      Debug: Config/Debug.xcconfig
+      Release: Config/Release.xcconfig
+    dependencies:
+      - package: GoogleMobileAds
+        product: GoogleMobileAds
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.cleanly.cleaner
+        TARGETED_DEVICE_FAMILY: "1"
+        IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+        PRODUCT_NAME: Cleanly
+        INFOPLIST_FILE: Resources/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        OTHER_LDFLAGS: "$(inherited) -ObjC"
+        SUPPORTS_MACCATALYST: NO
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+        SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
+  CleanlyTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    dependencies:
+      - target: Cleanly
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: app.cleanly.cleaner.tests
+        SWIFT_EMIT_LOC_STRINGS: NO
+schemes:
+  Cleanly:
+    build:
+      targets:
+        Cleanly: all
+    run:
+      config: Debug
+      storeKitConfiguration: Resources/Cleanly.storekit
+    test:
+      config: Debug
+      targets:
+        - CleanlyTests
+    archive:
+      config: Release

@@ -1,0 +1,52 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSPhotoLibraryUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cleanly needs access to find similar photos, screenshots, blurry photos and large videos, and to delete only items you confirm. Photos stay on your device."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cleanly benötigt Zugriff, um ähnliche Fotos, Bildschirmfotos, unscharfe Fotos und große Videos zu finden und nur von dir bestätigte Objekte zu löschen. Deine Fotos bleiben auf deinem Gerät."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يحتاج Cleanly إلى الوصول للعثور على الصور المتشابهة ولقطات الشاشة والصور الضبابية والفيديوهات الكبيرة وحذف العناصر التي تؤكدها فقط. تبقى صورك على جهازك."
+          }
+        }
+      }
+    },
+    "CFBundleDisplayName": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cleanly"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cleanly"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cleanly"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

@@ -1,0 +1,3 @@
+#include "Common.xcconfig"
+// Production AdMob IDs are injected in CI via xcodebuild build settings.
+CLEANLY_ADS_ENABLED = YES

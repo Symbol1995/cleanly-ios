@@ -1,0 +1,4 @@
+// Google official sample identifiers. Override via xcodebuild build-setting arguments.
+CLEANLY_AD_APP_ID = ca-app-pub-3940256099942544~1458002511
+CLEANLY_BANNER_ID = ca-app-pub-3940256099942544/2934735716
+CLEANLY_INTERSTITIAL_ID = ca-app-pub-3940256099942544/4411468910
