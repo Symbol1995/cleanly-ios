@@ -8,7 +8,10 @@ final class CleanlyTests: XCTestCase {
     }
     func testSharpnessSeparatesUniformAndSharpEdges() {
         let flat = [UInt8](repeating: 128, count: 64)
-        let sharp = (0..<64).map { UInt8((($0 / 8 + $0 % 8) % 2) * 255) }
+        let sharp: [UInt8] = (0..<64).map { index in
+            let checker = ((index / 8) + (index % 8)) % 2
+            return checker == 1 ? 255 : 0
+        }
         XCTAssertEqual(PhotoScanner.laplacianVariance(flat, width: 8, height: 8), 0)
         XCTAssertGreaterThan(PhotoScanner.laplacianVariance(sharp, width: 8, height: 8), 65)
         XCTAssertEqual(PhotoScanner.laplacianVariance([], width: 8, height: 8), 0)
