@@ -21,7 +21,7 @@ env:
 jobs:
   build-unsigned:
     name: Validate, test, unsigned release check
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -61,7 +61,7 @@ jobs:
     name: Signed IPA -> App Store Connect
     needs: build-unsigned
     if: github.event_name == 'workflow_dispatch'
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
